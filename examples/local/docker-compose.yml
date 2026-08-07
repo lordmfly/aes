@@ -1,0 +1,53 @@
+# Local Aes stack — same mental model as AWS: collector + query + storage + OTLP + UI
+services:
+  opensearch:
+    image: opensearchproject/opensearch:2.11.1
+    environment:
+      - discovery.type=single-node
+      - plugins.security.disabled=true
+      - OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m
+      - DISABLE_INSTALL_DEMO_CONFIG=true
+    ports:
+      - "9200:9200"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  aes-collector:
+    image: jaegertracing/jaeger:2.20.0
+    command: ["--config", "/etc/jaeger/config.yaml"]
+    volumes:
+      - ./collector.yaml:/etc/jaeger/config.yaml:ro
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+      - "14250:14250"
+    depends_on:
+      opensearch:
+        condition: service_healthy
+
+  aes-query:
+    image: jaegertracing/jaeger:2.20.0
+    command: ["--config", "/etc/jaeger/config.yaml"]
+    volumes:
+      - ./query.yaml:/etc/jaeger/config.yaml:ro
+    ports:
+      - "16686:16686"
+    depends_on:
+      opensearch:
+        condition: service_healthy
+
+  # Demo workload path (optional): sample web that would emit OTLP to collector
+  aes-sample-web:
+    build:
+      context: ../../apps/sample-web
+    ports:
+      - "8080:8080"
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://aes-collector:4318
+      OTEL_SERVICE_NAME: aes-sample-web
+    depends_on:
+      - aes-collector
+    profiles: ["demo"]

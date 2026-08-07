@@ -1,0 +1,45 @@
+# Terraform
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfvars
+!examples/**/*.tfvars.example
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Lambda / archives
+*.zip
+housekeep.zip
+
+# Secrets / keys — never commit
+*.pem
+*.key
+ca.key
+.env
+.env.*
+credentials
+credentials.json
+secrets/
+
+# IDE / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~
+
+# Go / .NET
+bin/
+obj/
+vendor/
+*.exe
+*.dll
+*.pdb
+
+# Node
+node_modules/
+package-lock.json

@@ -1,0 +1,48 @@
+version: "3"
+
+env:
+  TERM: screen-256color
+
+tasks:
+  default:
+    cmds:
+      - task: test
+
+  test:
+    desc: Validate Terraform and format Go tests
+    cmds:
+      - task: test-terraform
+      - task: test-go
+
+  test-terraform:
+    desc: terraform fmt -check + init/validate for modules and examples
+    cmds:
+      - terraform fmt -check -recursive modules examples
+      - |
+        set -e
+        for d in modules/jaeger examples/aws-basic; do
+          echo "==> $d"
+          (cd "$d" && terraform init -backend=false -input=false -no-color >/dev/null && terraform validate -no-color)
+        done
+
+  test-go:
+    desc: gofmt / govet when Go sources exist
+    cmds:
+      - |
+        if ls test/*.go >/dev/null 2>&1; then
+          gofmt -s -l -w test
+          go vet ./test/...
+        else
+          echo "no Go tests yet"
+        fi
+
+  local-up:
+    desc: Start local Aes stack
+    dir: examples/local
+    cmds:
+      - docker compose up -d
+
+  local-down:
+    dir: examples/local
+    cmds:
+      - docker compose down -v
